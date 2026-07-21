@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<title>AquaSaver — Demo Sensor Interaktif</title>
+<style>
+  :root{
+    --deep: #073b4c;
+    --teal: #0e7c86;
+    --aqua: #29c7ac;
+    --sand: #e6c79c;
+    --clay: #d97757;
+    --fog: #eef6f5;
+    --ink: #0b2b33;
+    --danger:#e63946;
+    --good:#2bb673;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(180deg, var(--deep), #0a5361 40%, var(--fog) 100%);
+    color: var(--ink);
+    min-height:100vh;
+  }
+  header{
+    text-align:center;
+    padding: 40px 20px 20px;
+    color:white;
+  }
+  header h1{
+    font-family: Georgia, serif;
+    font-size: clamp(28px,5vw,46px);
+    margin:0 0 8px;
+    letter-spacing:0.5px;
+  }
+  header p{
+    color:#cfeeea;
+    max-width:640px;
+    margin:0 auto;
+    font-size:15px;
+    line-height:1.5;
+  }
+  .badge{
+    display:inline-block;
+    background:var(--clay);
+    color:white;
+    font-size:12px;
+    padding:4px 12px;
+    border-radius:20px;
+    margin-bottom:14px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+  .wrap{
+    max-width:1100px;
+    margin:0 auto;
+    padding:0 20px 60px;
+    display:grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap:24px;
+  }
+  @media (max-width:850px){ .wrap{grid-template-columns:1fr;} }
+
+  .panel{
+    background:white;
+    border-radius:16px;
+    padding:22px 24px;
+    box-shadow:0 12px 30px rgba(0,0,0,0.18);
+  }
+  .panel h2{
+    font-family: Georgia, serif;
+    color:var(--deep);
+    margin:0 0 4px;
+    font-size:20px;
+  }
+  .panel .sub{
+    color:#5b7278;
+    font-size:13px;
+    margin-bottom:16px;
+  }
+
+  .system-svg-wrap{ text-align:center; }
+  svg{ max-width:100%; height:auto; }
+
+  .flow-drop{
+    animation: fall 1.6s linear infinite;
+  }
+  @keyframes fall{
+    0%{ transform:translateY(0); opacity:0; }
+    15%{ opacity:1;}
+    90%{opacity:1;}
+    100%{ transform:translateY(230px); opacity:0; }
+  }
+  .pulse{ animation: pulseGlow 1.4s ease-in-out infinite; }
+  @keyframes pulseGlow{
+    0%,100%{ opacity:1; }
+    50%{ opacity:0.35; }
+  }
+
+  .control{
+    margin-bottom:22px;
+  }
+  .control label{
+    display:flex;
+    justify-content:space-between;
+    font-size:14px;
+    font-weight:600;
+    color:var(--deep);
+    margin-bottom:6px;
+  }
+  .control label span.val{
+    color:var(--clay);
+    font-weight:700;
+  }
+  input[type=range]{
+    width:100%;
+    accent-color: var(--teal);
+    height:6px;
+  }
+  .scale-labels{
+    display:flex;
+    justify-content:space-between;
+    font-size:11px;
+    color:#8aa1a6;
+    margin-top:2px;
+  }
+
+  .oled{
+    background:#04120f;
+    border:6px solid #1a1a1a;
+    border-radius:10px;
+    padding:18px 16px;
+    font-family: 'Consolas', monospace;
+    color:#39ff9a;
+    font-size:14px;
+    line-height:1.7;
+    box-shadow: inset 0 0 20px rgba(57,255,154,0.15);
+    min-height:150px;
+  }
+  .oled .line{ white-space:pre; }
+  .oled .flicker{ animation: flick 2.5s infinite; }
+  @keyframes flick{ 0%,96%,100%{opacity:1;} 97%{opacity:0.6;} }
+
+  .status-row{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    margin-top:18px;
+    flex-wrap:wrap;
+  }
+  .led{
+    width:26px; height:26px; border-radius:50%;
+    display:inline-block;
+    box-shadow: 0 0 6px rgba(0,0,0,0.3) inset;
+    border: 2px solid #333;
+    transition: background .3s, box-shadow .3s;
+  }
+  .status-item{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    color:var(--ink);
+    background:var(--fog);
+    padding:8px 12px;
+    border-radius:10px;
+  }
+  .buzzer-icon{
+    font-size:20px;
+  }
+
+  .verdict{
+    margin-top:16px;
+    padding:14px 16px;
+    border-radius:12px;
+    font-size:14px;
+    font-weight:600;
+    transition: background .3s, color .3s;
+  }
+
+  .cards{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+    margin-top:6px;
+  }
+  @media (max-width:500px){ .cards{grid-template-columns:1fr;} }
+  .card{
+    background:var(--fog);
+    border-left:4px solid var(--teal);
+    border-radius:8px;
+    padding:12px 14px;
+  }
+  .card h3{
+    margin:0 0 6px;
+    font-size:14px;
+    color:var(--deep);
+  }
+  .card p{
+    margin:0;
+    font-size:12.5px;
+    color:#3d5257;
+    line-height:1.5;
+  }
+
+  footer{
+    text-align:center;
+    color:#dbeeeb;
+    font-size:12px;
+    padding-bottom:30px;
+  }
+
+  .divider{
+    height:1px;
+    background:#e1eceb;
+    margin:20px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="badge">Demo Interaktif Pelajar</span>
+  <h1>💧 AquaSaver</h1>
+  <p>Sistem Penapisan &amp; Pemantauan Air Buangan Pintar &mdash; Laraskan penderia di bawah dan lihat bagaimana ESP32 membuat keputusan secara masa nyata, sama seperti dalam projek sebenar.</p>
+</header>
+
+<div class="wrap">
+
+  <div class="panel">
+    <h2>Rajah Sistem 3-Baldi</h2>
+    <div class="sub">Air kotor turun melalui graviti melalui lapisan penapis, kemudian dipantau oleh penderia.</div>
+    <div class="system-svg-wrap">
+      <svg id="systemSvg" viewBox="0 0 360 420" xmlns="http://www.w3.org/2000/svg">
+        <text x="180" y="18" text-anchor="middle" font-size="11" fill="#0e7c86" font-weight="bold">AIR KELABU MASUK</text>
+        <circle id="dropIn" class="flow-drop" cx="180" cy="24" r="4" fill="#5aa9c4"/>
+
+        <path d="M110 30 L250 30 L240 80 L120 80 Z" fill="#cfe8ea" stroke="#0e7c86" stroke-width="2"/>
+        <text x="180" y="60" text-anchor="middle" font-size="10" fill="#0e7c86">Baldi 1: Mesh Kasar</text>
+
+        <path d="M120 90 L240 90 L230 140 L130 140 Z" fill="#e6c79c" stroke="#b98a4d" stroke-width="2"/>
+        <text x="180" y="118" text-anchor="middle" font-size="10" fill="#7a5327">Baldi 2: Pasir Halus</text>
+
+        <path d="M130 150 L230 150 L220 200 L140 200 Z" fill="#c9c2b6" stroke="#847b6a" stroke-width="2"/>
+        <text x="180" y="178" text-anchor="middle" font-size="10" fill="#544d3f">Baldi 3: Kelikir</text>
+
+        <rect x="120" y="210" width="120" height="140" rx="8" fill="#eaf6f5" stroke="#0e7c86" stroke-width="2"/>
+        <text x="180" y="205" text-anchor="middle" font-size="10" fill="#0e7c86" font-weight="bold">TANGKI SIMPANAN</text>
+
+        <rect id="waterFill" x="122" y="340" width="116" height="8" fill="#29c7ac" opacity="0.75"/>
+
+        <g id="turbGroup">
+          <rect x="245" y="230" width="10" height="40" fill="#444"/>
+          <circle id="turbDot" class="pulse" cx="250" cy="230" r="7" fill="#29c7ac"/>
+          <text x="270" y="248" font-size="9" fill="#0e7c86">Penderia</text>
+          <text x="270" y="258" font-size="9" fill="#0e7c86">Kekeruhan</text>
+        </g>
+
+        <g id="usGroup">
+          <rect x="150" y="205" width="60" height="10" rx="2" fill="#333"/>
+          <circle id="usDot" class="pulse" cx="180" cy="210" r="4" fill="#29c7ac"/>
+          <text x="180" y="225" text-anchor="middle" font-size="9" fill="#0e7c86">Penderia Ultrasonik</text>
+        </g>
+
+        <rect x="238" y="215" width="8" height="20" fill="#7a97a0"/>
+
+        <rect x="60" y="230" width="46" height="60" rx="4" fill="#0b2b33"/>
+        <text x="83" y="255" text-anchor="middle" font-size="9" fill="#39ff9a" font-weight="bold">ESP32</text>
+        <line id="wireTurb" x1="106" y1="250" x2="245" y2="235" stroke="#29c7ac" stroke-width="1.5" stroke-dasharray="3,2"/>
+        <line id="wireUs" x1="106" y1="260" x2="180" y2="210" stroke="#29c7ac" stroke-width="1.5" stroke-dasharray="3,2"/>
+
+        <path d="M180 350 L180 375" stroke="#0e7c86" stroke-width="4"/>
+        <text x="180" y="392" text-anchor="middle" font-size="10" fill="#0e7c86" font-weight="bold">Untuk Flush Tandas / Kebun</text>
+      </svg>
+    </div>
+
+    <div class="divider"></div>
+    <h2 style="font-size:16px;">Apa Fungsi Setiap Penderia?</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>🌫️ Penderia Kekeruhan (Turbidity)</h3>
+        <p>Mengukur betapa keruh air itu dalam NTU. Jika nilai tinggi, air masih kotor dan tidak sesuai digunakan.</p>
+      </div>
+      <div class="card">
+        <h3>📏 Penderia Ultrasonik</h3>
+        <p>Mengukur jarak dari penutup tangki ke permukaan air untuk menentukan paras air simpanan.</p>
+      </div>
+      <div class="card">
+        <h3>🧠 ESP32</h3>
+        <p>Memproses data kedua-dua penderia dan membuat keputusan: nyalakan LED, papar status pada OLED, bunyikan buzzer.</p>
+      </div>
+      <div class="card">
+        <h3>🔔 Buzzer &amp; LED</h3>
+        <p>Memberi amaran mudah kepada pengguna &mdash; hijau bermakna selamat, merah bermakna perlu tindakan.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Panel Kawalan Penderia</h2>
+    <div class="sub">Gerakkan slider ini untuk simulasi bacaan penderia sebenar.</div>
+
+    <div class="control">
+      <label>🌫️ Kekeruhan Air (NTU) <span class="val" id="turbVal">15</span></label>
+      <input type="range" id="turbSlider" min="0" max="120" value="15">
+      <div class="scale-labels"><span>0 (Jernih)</span><span>120 (Sangat Keruh)</span></div>
+    </div>
+
+    <div class="control">
+      <label>📏 Paras Air Tangki (%) <span class="val" id="levelVal">40</span>%</label>
+      <input type="range" id="levelSlider" min="0" max="100" value="40">
+      <div class="scale-labels"><span>0% (Kosong)</span><span>100% (Penuh)</span></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <h2 style="font-size:16px;">Paparan OLED (Simulasi)</h2>
+    <div class="oled" id="oledScreen">
+      <div class="line">AquaSaver v1.0</div>
+      <div class="line">--------------------</div>
+      <div class="line" id="oledTurb">Turbidity: 15 NTU</div>
+      <div class="line" id="oledLevel">Level    : 40 %</div>
+      <div class="line flicker" id="oledStatus">Status   : OK</div>
+    </div>
+
+    <div class="status-row">
+      <div class="status-item">
+        <span class="led" id="ledGreen" style="background:#2bb673;"></span> LED Hijau (Air Selamat)
+      </div>
+      <div class="status-item">
+        <span class="led" id="ledRed" style="background:#3a1414;"></span> LED Merah (Air Kotor)
+      </div>
+      <div class="status-item">
+        <span class="buzzer-icon" id="buzzerIcon">🔕</span> Buzzer
+      </div>
+    </div>
+
+    <div class="verdict" id="verdictBox">Air jernih dan tangki belum penuh. Sistem berfungsi normal.</div>
+
+    <div class="divider"></div>
+    <p style="font-size:12px;color:#5b7278;">Nota: NTU &gt; 40 dianggap terlalu keruh untuk kegunaan. Paras tangki &ge; 90% mencetuskan amaran penuh.</p>
+  </div>
+
+</div>
+
+<footer>Projek AquaSaver &mdash; dicadangkan oleh Mohamad Al Jufrie bin Sudirman &middot; Kategori Teknologi &amp; Sains Alam Sekitar</footer>
+
+<script>
+  const turbSlider = document.getElementById('turbSlider');
+  const levelSlider = document.getElementById('levelSlider');
+  const turbVal = document.getElementById('turbVal');
+  const levelVal = document.getElementById('levelVal');
+  const oledTurb = document.getElementById('oledTurb');
+  const oledLevel = document.getElementById('oledLevel');
+  const oledStatus = document.getElementById('oledStatus');
+  const ledGreen = document.getElementById('ledGreen');
+  const ledRed = document.getElementById('ledRed');
+  const buzzerIcon = document.getElementById('buzzerIcon');
+  const verdictBox = document.getElementById('verdictBox');
+  const waterFill = document.getElementById('waterFill');
+  const turbDot = document.getElementById('turbDot');
+
+  const TANK_TOP = 210, TANK_BOTTOM = 350, TANK_HEIGHT = 140;
+
+  function update(){
+    const turb = parseInt(turbSlider.value);
+    const level = parseInt(levelSlider.value);
+    turbVal.textContent = turb;
+    levelVal.textContent = level;
+
+    oledTurb.textContent = `Turbidity: ${turb} NTU`;
+    oledLevel.textContent = `Level    : ${level} %`;
+
+    const fillH = (level/100) * TANK_HEIGHT;
+    waterFill.setAttribute('y', TANK_BOTTOM - fillH);
+    waterFill.setAttribute('height', fillH);
+
+    const isDirty = turb > 40;
+    const isFull = level >= 90;
+
+    turbDot.setAttribute('fill', isDirty ? '#e63946' : '#29c7ac');
+
+    if(isDirty){
+      ledRed.style.background = '#e63946';
+      ledRed.style.boxShadow = '0 0 14px #e63946';
+      ledGreen.style.background = '#123b26';
+      ledGreen.style.boxShadow = 'none';
+    } else {
+      ledGreen.style.background = '#2bb673';
+      ledGreen.style.boxShadow = '0 0 14px #2bb673';
+      ledRed.style.background = '#3a1414';
+      ledRed.style.boxShadow = 'none';
+    }
+
+    buzzerIcon.textContent = isFull ? '🔊' : '🔕';
+    buzzerIcon.style.animation = isFull ? 'pulseGlow 0.6s infinite' : 'none';
+
+    let statusText, verdictText, verdictColor;
+    if(isDirty && isFull){
+      statusText = 'STATUS: KOTOR + PENUH';
+      verdictText = '⚠️ Air masih keruh dan tangki hampir penuh. Buzzer berbunyi — semak penapis dan kosongkan tangki.';
+      verdictColor = '#fdecea';
+    } else if(isDirty){
+      statusText = 'STATUS: AIR KOTOR';
+      verdictText = '⚠️ Kekeruhan melebihi 40 NTU. Air belum selamat digunakan — biarkan proses penapisan diteruskan.';
+      verdictColor = '#fdecea';
+    } else if(isFull){
+      statusText = 'STATUS: TANGKI PENUH';
+      verdictText = '🔔 Air bersih, tetapi tangki hampir penuh. Buzzer berbunyi untuk peringatan.';
+      verdictColor = '#fff6e0';
+    } else {
+      statusText = 'STATUS: OK';
+      verdictText = '✅ Air jernih dan paras tangki normal. Sistem berfungsi baik — air selamat untuk flush tandas atau kebun.';
+      verdictColor = '#e9f9f1';
+    }
+    oledStatus.textContent = statusText;
+    verdictBox.textContent = verdictText;
+    verdictBox.style.background = verdictColor;
+  }
+
+  turbSlider.addEventListener('input', update);
+  levelSlider.addEventListener('input', update);
+  update();
+</script>
+
+</body>
+</html>
